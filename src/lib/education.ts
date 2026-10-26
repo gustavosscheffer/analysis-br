@@ -1,7 +1,3 @@
-/**
- * Average years of schooling of people aged 25+, by state.
- * Source: IBGE, PNAD Contínua 2025 (Educação) — SIDRA table 7126.
- */
 export const EDUCATION = {
   year: 2025,
   national: 10.2,
