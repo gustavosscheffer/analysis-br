@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+.DS_Store
+
+# TSE raw files downloaded by scripts/build-transfers.mts
+.cache
+.env

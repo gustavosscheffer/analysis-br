@@ -1,0 +1,86 @@
+export type Round = 1 | 2;
+
+export interface CandidateResult {
+  number: string;
+  name: string; // ballot name
+  party: string;
+  votes: number;
+  pct: number; // % of valid votes
+  status?: string; // as reported by TSE ("Eleito", "2º turno", ...)
+}
+
+export interface AreaResult {
+  area: string; // state code ("sp") or "br" for the whole country
+  countedPct: number; // % of polling sections counted
+  final: boolean;
+  electorate: number;
+  turnout: number;
+  abstentionPct: number;
+  validVotes: number;
+  blankVotes: number;
+  nullVotes: number;
+  candidates: CandidateResult[]; // sorted by votes, desc
+}
+
+export interface ElectionResponse {
+  round: Round;
+  electionCode: string; // TSE election code
+  updatedAt: string | null;
+  source: string;
+  national: AreaResult | null;
+  states: AreaResult[];
+  errors: { area: string; message: string }[];
+}
+
+export interface StateIncome {
+  state: string;
+  value: number; // R$ / month
+}
+
+export interface IncomeResponse {
+  year: number;
+  indicator: string;
+  unit: string;
+  national: number;
+  states: StateIncome[];
+  source: { name: string; url: string };
+  notes: string[];
+}
+
+// ---------- vote transfers between rounds (ecological inference) ----------
+
+export type TransferOptionKind =
+  'candidate' | 'others' | 'blank_null' | 'abstention';
+
+export interface TransferOption {
+  key: string;
+  label: string; // shown in the UI (Portuguese)
+  kind: TransferOptionKind;
+  number?: string;
+  party?: string;
+}
+
+export interface TransferGroup {
+  key: string; // 'br' | 'low' | 'mid' | 'high'
+  label: string;
+  states: string[];
+  observations: number; // municipalities used
+  r2: number;
+  /** matrix[origin][destination] = share of the origin's voters (0–1) */
+  matrix: number[][];
+  lower: number[][]; // 5th percentile (bootstrap)
+  upper: number[][]; // 95th percentile (bootstrap)
+  /** people in each 1st-round origin (votes, blank/null or abstentions) */
+  originVotes: number[];
+}
+
+export interface TransfersResponse {
+  generatedAt: string;
+  method: string;
+  electionCodes: { 1: string; 2: string };
+  origins: TransferOption[];
+  destinations: TransferOption[];
+  national: TransferGroup;
+  groups: TransferGroup[];
+  notes: string[];
+}
