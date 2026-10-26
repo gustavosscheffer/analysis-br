@@ -1,7 +1,9 @@
 'use client';
 
+import CandidateAvatar from './CandidateAvatar';
+import PartyBadge from './PartyBadge';
 import { fmtBRL, fmtInt, fmtPct } from '@/lib/stats';
-import type { AreaResult } from '@/lib/types';
+import type { AreaResult, Round } from '@/lib/types';
 import type { StateRow } from '@/lib/analysis';
 
 interface Props {
@@ -9,6 +11,7 @@ interface Props {
   national: AreaResult | null;
   nationalIncome: number | null;
   color: (party: string) => string;
+  round: Round;
 }
 
 const INCOME_SCALE_MAX = 4600;
@@ -18,16 +21,14 @@ export default function StatePanel({
   national,
   nationalIncome,
   color,
+  round,
 }: Props) {
   const result = row ? row.result : national;
   const title = row ? row.name : 'Brasil';
   const income = row ? row.income : nationalIncome;
 
   return (
-    <aside
-      className='rounded-2xl border border-line bg-surface p-5'
-      aria-live='polite'
-    >
+    <aside className='card h-full p-6' aria-live='polite'>
       <p className='text-xs uppercase tracking-widest text-ink-3'>
         {row ? row.region : 'Visão nacional'}
       </p>
@@ -74,23 +75,34 @@ export default function StatePanel({
         )}
         <ul className='space-y-3'>
           {result?.candidates.slice(0, 6).map((c) => (
-            <li key={c.number}>
-              <div className='flex items-baseline justify-between gap-2 text-sm'>
-                <span className='truncate'>
-                  <span className='font-medium'>{c.name}</span>{' '}
-                  <span className='text-xs text-ink-3'>{c.party}</span>
-                </span>
-                <span className='font-semibold'>{fmtPct(c.pct)}</span>
+            <li key={c.number} className='flex items-center gap-3'>
+              <CandidateAvatar
+                name={c.name}
+                photoId={c.photoId}
+                round={round}
+                color={color(c.party)}
+                size={34}
+              />
+              <div className='min-w-0 flex-1'>
+                <div className='flex items-center justify-between gap-2 text-sm'>
+                  <span className='flex min-w-0 items-center gap-1.5'>
+                    <span className='truncate font-medium'>{c.name}</span>
+                    <PartyBadge party={c.party} color={color(c.party)} />
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    {fmtPct(c.pct)}
+                  </span>
+                </div>
+                <div className='mt-1 h-2 overflow-hidden rounded-full bg-neutral'>
+                  <div
+                    className='h-2 rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none'
+                    style={{ width: `${c.pct}%`, background: color(c.party) }}
+                  />
+                </div>
+                <p className='mt-0.5 text-[11px] text-ink-3'>
+                  {fmtInt.format(c.votes)} votos
+                </p>
               </div>
-              <div className='mt-1 h-2 rounded-full bg-neutral'>
-                <div
-                  className='h-2 rounded-full'
-                  style={{ width: `${c.pct}%`, background: color(c.party) }}
-                />
-              </div>
-              <p className='mt-0.5 text-[11px] text-ink-3'>
-                {fmtInt.format(c.votes)} votos
-              </p>
             </li>
           ))}
         </ul>

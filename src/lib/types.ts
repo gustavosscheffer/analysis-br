@@ -7,6 +7,8 @@ export interface CandidateResult {
   votes: number;
   pct: number; // % of valid votes
   status?: string; // as reported by TSE ("Eleito", "2º turno", ...)
+  elected?: boolean; // TSE flag `e`: elected, or qualified for the 2nd round
+  photoId?: string; // TSE `sqcand`, used to build the photo URL
 }
 
 export interface AreaResult {

@@ -3,12 +3,14 @@
 import type { GroupStats } from '@/lib/analysis';
 import { OTHER_COLOR } from '@/lib/colors';
 import { fmtBRL, fmtPct } from '@/lib/stats';
-import type { CandidateResult } from '@/lib/types';
+import CandidateAvatar from '../CandidateAvatar';
+import type { CandidateResult, Round } from '@/lib/types';
 
 interface Props {
   groups: GroupStats[];
   candidates: CandidateResult[]; // shown as their own segment; the rest folds into "Outros"
   color: (party: string) => string;
+  round: Round;
   showStates?: boolean;
 }
 
@@ -40,6 +42,7 @@ export default function GroupShareBars({
   groups,
   candidates,
   color,
+  round,
   showStates,
 }: Props) {
   const hasOthers = groups.some((g) =>
@@ -51,11 +54,13 @@ export default function GroupShareBars({
       {/* legend */}
       <ul className='mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2'>
         {candidates.map((c) => (
-          <li key={c.number} className='flex items-center gap-1.5'>
-            <span
-              className='h-2.5 w-2.5 rounded-sm'
-              style={{ background: color(c.party) }}
-              aria-hidden
+          <li key={c.number} className='flex items-center gap-2'>
+            <CandidateAvatar
+              name={c.name}
+              photoId={c.photoId}
+              round={round}
+              color={color(c.party)}
+              size={22}
             />
             {c.name}
           </li>
@@ -100,7 +105,7 @@ export default function GroupShareBars({
                 {segs.map((s) => (
                   <div
                     key={s.key}
-                    className='flex items-center justify-center text-xs font-medium text-white'
+                    className='flex items-center justify-center text-xs font-medium text-white transition-[width] duration-700 ease-out motion-reduce:transition-none'
                     style={{ width: `${s.pct}%`, background: s.color }}
                     title={`${s.label}: ${fmtPct(s.pct)}`}
                   >

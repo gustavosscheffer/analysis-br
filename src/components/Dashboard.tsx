@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import BrazilMap from './BrazilMap';
+import CandidateAvatar from './CandidateAvatar';
+import CandidateScoreCard from './CandidateScoreCard';
+import Reveal from './Reveal';
 import IncomeVoteScatter, { type ScatterPoint } from './IncomeVoteScatter';
 import SegmentedControl from './SegmentedControl';
 import StatePanel from './StatePanel';
@@ -94,7 +97,7 @@ export default function Dashboard() {
     if (!row.winner) return neutral;
     const [base, span] = round === 2 ? [50, 25] : [30, 40];
     const t =
-      0.3 + 0.7 * Math.max(0, Math.min(1, (row.winner.pct - base) / span));
+      0.4 + 0.6 * Math.max(0, Math.min(1, (row.winner.pct - base) / span));
     return mix(color(row.winner.party), neutral, t);
   };
 
@@ -117,25 +120,32 @@ export default function Dashboard() {
   const selectedRow = selected ? (rowByState.get(selected) ?? null) : null;
 
   return (
-    <main className='mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12'>
-      {/* ---------- header ---------- */}
-      <section className='mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between'>
-        <div>
-          <p className='text-xs font-semibold uppercase tracking-widest text-accent'>
+    <main className='relative overflow-x-clip'>
+      {/* ---------- hero ---------- */}
+      <section className='relative mx-auto max-w-6xl px-4 pb-14 pt-20 text-center sm:px-6 sm:pt-28'>
+        <div className='hero-glow' aria-hidden />
+        <Reveal className='relative'>
+          <span className='eyebrow'>
+            <span className='h-1.5 w-1.5 rounded-full bg-accent' />
             Eleições 2026 · Presidente
-          </p>
-          <h1 className='mt-1 text-3xl font-bold tracking-tight sm:text-4xl'>
-            Voto x Renda nos estados
+          </span>
+          <h1 className='display mx-auto mt-6 max-w-4xl text-[44px] sm:text-7xl lg:text-[84px]'>
+            Voto x Renda
+            <br />
+            <span className='text-ink-3'>nos estados</span>
           </h1>
-          <p className='mt-2 max-w-2xl text-ink-2'>
+          <p className='mx-auto mt-6 max-w-xl text-lg text-ink-2 sm:text-xl'>
             Como cada estado votou para presidente, lado a lado com a renda
-            domiciliar per capita. Clique em um estado no mapa ou no gráfico
-            para ver os detalhes.
+            domiciliar per capita.
           </p>
-        </div>
-        <div className='flex flex-wrap gap-3'>
+        </Reveal>
+        <Reveal
+          delay={150}
+          className='relative mt-10 flex flex-wrap justify-center gap-3'
+        >
           <SegmentedControl
             label='Turno'
+            hideLabel
             value={String(round)}
             options={[
               { value: '1', label: '1º turno' },
@@ -145,6 +155,7 @@ export default function Dashboard() {
           />
           <SegmentedControl
             label='Colorir mapa por'
+            hideLabel
             value={mode}
             options={[
               { value: 'result', label: 'Resultado' },
@@ -152,183 +163,203 @@ export default function Dashboard() {
             ]}
             onChange={(v) => setMode(v as MapMode)}
           />
-        </div>
+        </Reveal>
       </section>
 
-      {error && (
-        <div
-          role='alert'
-          className='mb-6 rounded-lg border border-line bg-surface p-4 text-sm'
-        >
-          <strong>Não foi possível carregar o resultado do TSE.</strong>{' '}
-          <span className='text-ink-2'>{error}</span>
-        </div>
-      )}
-      {election && election.errors.length > 0 && (
-        <p className='mb-6 text-sm text-ink-2'>
-          Sem dados para:{' '}
-          {election.errors.map((e) => e.area.toUpperCase()).join(', ')}.
-        </p>
-      )}
-
-      {/* ---------- national scoreboard ---------- */}
-      {leaders.length > 0 && (
-        <section
-          aria-label='Resultado nacional'
-          className='mb-6 grid grid-cols-2 gap-3 md:grid-cols-4'
-        >
-          {leaders.map((c) => (
-            <div
-              key={c.number}
-              className='rounded-xl border border-line bg-surface p-4'
-            >
-              <div className='flex items-center gap-2'>
-                <span
-                  className='h-3 w-3 rounded-full'
-                  style={{ background: color(c.party) }}
-                  aria-hidden
-                />
-                <span className='truncate text-sm font-medium'>{c.name}</span>
-                <span className='text-xs text-ink-3'>{c.party}</span>
-              </div>
-              <p className='mt-2 text-3xl font-semibold tracking-tight'>
-                {fmtPct(c.pct, 2)}
-              </p>
-              <p className='text-xs text-ink-3'>
-                {c.votes.toLocaleString('pt-BR')} votos · Brasil
-              </p>
-            </div>
-          ))}
-        </section>
-      )}
-
-      {/* ---------- map + panel ---------- */}
-      <section className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]'>
-        <div className='rounded-2xl border border-line bg-surface p-4 sm:p-6'>
-          <div className={loading ? 'animate-pulse opacity-60' : ''}>
-            <BrazilMap
-              fill={fill}
-              selected={selected}
-              onSelect={setSelected}
-              tooltip={(state) => (
-                <StateTooltip row={rowByState.get(state)} color={color} />
-              )}
-            />
+      <div className='mx-auto max-w-6xl px-4 sm:px-6'>
+        {error && (
+          <div role='alert' className='card mb-6 p-4 text-sm'>
+            <strong>Não foi possível carregar o resultado do TSE.</strong>{' '}
+            <span className='text-ink-2'>{error}</span>
           </div>
-          <MapLegend
-            mode={mode}
-            round={round}
-            candidates={leaders}
-            color={color}
-            income={income}
-            neutral={neutral}
-            isDark={isDark}
-          />
-        </div>
+        )}
+        {election && election.errors.length > 0 && (
+          <p className='mb-6 text-sm text-ink-2'>
+            Sem dados para:{' '}
+            {election.errors.map((e) => e.area.toUpperCase()).join(', ')}.
+          </p>
+        )}
 
-        <StatePanel
-          row={selectedRow}
-          national={election?.national ?? null}
-          nationalIncome={income?.national ?? null}
-          color={color}
-        />
-      </section>
-
-      {/* ---------- scatter ---------- */}
-      <section className='mt-6 rounded-2xl border border-line bg-surface p-4 sm:p-6'>
-        <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
-          <h2 className='text-lg font-semibold'>Renda per capita x voto</h2>
-          {nationalCandidates.length > 1 && (
-            <div
-              className='flex flex-wrap gap-2'
-              role='radiogroup'
-              aria-label='Candidato no eixo Y'
-            >
-              {nationalCandidates.slice(0, 6).map((c) => {
-                const active = c.number === focusCandidate?.number;
-                return (
-                  <button
-                    key={c.number}
-                    role='radio'
-                    aria-checked={active}
-                    onClick={() => setFocus(c.number)}
-                    className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition ${
-                      active
-                        ? 'border-ink bg-ink text-surface'
-                        : 'border-line text-ink-2 hover:border-ink-3'
-                    }`}
-                  >
-                    <span
-                      className='h-2.5 w-2.5 rounded-full'
-                      style={{ background: color(c.party) }}
-                      aria-hidden
-                    />
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        <IncomeVoteScatter
-          points={points}
-          candidate={focusCandidate?.name ?? ''}
-          selected={selected}
-          onSelect={setSelected}
-        />
-        <p className='mt-2 text-xs text-ink-3'>
-          Cor do ponto = vencedor no estado. Linha tracejada = tendência linear.
-          Correlação não implica causalidade: renda é só uma das muitas
-          variáveis que se relacionam com o voto.
-        </p>
-      </section>
-
-      {/* ---------- table ---------- */}
-      <section className='mt-6 rounded-2xl border border-line bg-surface p-4 sm:p-6'>
-        <h2 className='mb-4 text-lg font-semibold'>Todos os estados</h2>
-        <StatesTable
-          rows={rows}
-          candidates={leaders}
-          color={color}
-          selected={selected}
-          onSelect={setSelected}
-        />
-      </section>
-
-      {/* ---------- sources ---------- */}
-      <footer className='mt-10 space-y-1 text-xs text-ink-3'>
-        <p>
-          Votos:{' '}
-          <a
-            className='underline hover:text-ink'
-            href='https://resultados.tse.jus.br/oficial/app/index.html'
-            target='_blank'
-            rel='noreferrer'
+        {/* ---------- national scoreboard ---------- */}
+        {leaders.length > 0 && (
+          <section
+            aria-label='Resultado nacional'
+            className={`mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 ${
+              leaders.length > 2 ? 'lg:grid-cols-4' : ''
+            }`}
           >
-            TSE — Portal de Resultados
-          </a>{' '}
-          (eleição {election?.electionCode ?? '—'}
-          {election?.updatedAt
-            ? `, atualizado em ${new Date(election.updatedAt).toLocaleString('pt-BR')}`
-            : ''}
-          ). Percentuais sobre votos válidos.
-        </p>
-        {income && (
+            {leaders.map((c, i) => (
+              <Reveal key={c.number} delay={i * 80}>
+                <CandidateScoreCard
+                  candidate={c}
+                  round={round}
+                  color={color(c.party)}
+                  leader={i === 0}
+                />
+              </Reveal>
+            ))}
+          </section>
+        )}
+
+        {/* ---------- map + panel ---------- */}
+        <Reveal>
+          <section className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]'>
+            <div className='card relative overflow-hidden p-4 sm:p-8'>
+              <div
+                className='pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(144,133,233,0.12),transparent)]'
+                aria-hidden
+              />
+              <div
+                className={`relative ${loading ? 'animate-pulse opacity-60' : ''}`}
+              >
+                <BrazilMap
+                  fill={fill}
+                  selected={selected}
+                  onSelect={setSelected}
+                  tooltip={(state) => (
+                    <StateTooltip
+                      row={rowByState.get(state)}
+                      color={color}
+                      round={round}
+                    />
+                  )}
+                />
+              </div>
+              <MapLegend
+                mode={mode}
+                round={round}
+                candidates={leaders}
+                color={color}
+                income={income}
+                neutral={neutral}
+                isDark={isDark}
+              />
+            </div>
+
+            <StatePanel
+              row={selectedRow}
+              national={election?.national ?? null}
+              nationalIncome={income?.national ?? null}
+              color={color}
+              round={round}
+            />
+          </section>
+        </Reveal>
+
+        {/* ---------- scatter ---------- */}
+        <Reveal>
+          <section className='mt-24'>
+            <div className='mb-8 text-center'>
+              <h2 className='section-title text-3xl sm:text-5xl'>
+                Renda per capita x voto
+              </h2>
+              <p className='mx-auto mt-4 max-w-lg text-ink-2'>
+                Cada ponto é um estado. Escolha um candidato para ver como o
+                voto dele muda com a renda.
+              </p>
+            </div>
+            <div className='card p-4 sm:p-8'>
+              {nationalCandidates.length > 1 && (
+                <div
+                  className='mb-6 flex flex-wrap justify-center gap-2'
+                  role='radiogroup'
+                  aria-label='Candidato no eixo Y'
+                >
+                  {nationalCandidates.slice(0, 6).map((c) => {
+                    const active = c.number === focusCandidate?.number;
+                    return (
+                      <button
+                        key={c.number}
+                        role='radio'
+                        aria-checked={active}
+                        onClick={() => setFocus(c.number)}
+                        className={`flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-[13px] font-medium transition-colors ${
+                          active
+                            ? 'border-white bg-white text-black'
+                            : 'border-line text-ink-2 hover:border-line-strong hover:text-ink'
+                        }`}
+                      >
+                        <CandidateAvatar
+                          name={c.name}
+                          photoId={c.photoId}
+                          round={round}
+                          color={color(c.party)}
+                          size={22}
+                        />
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <IncomeVoteScatter
+                points={points}
+                candidate={focusCandidate?.name ?? ''}
+                selected={selected}
+                onSelect={setSelected}
+              />
+              <p className='mt-4 text-xs text-ink-3'>
+                Cor do ponto = vencedor no estado. Linha tracejada = tendência
+                linear. Correlação não implica causalidade: renda é só uma das
+                muitas variáveis que se relacionam com o voto.
+              </p>
+            </div>
+          </section>
+        </Reveal>
+
+        {/* ---------- table ---------- */}
+        <Reveal>
+          <section className='mt-24'>
+            <h2 className='section-title mb-8 text-center text-3xl sm:text-5xl'>
+              Todos os estados
+            </h2>
+            <div className='card p-2 sm:p-4'>
+              <StatesTable
+                rows={rows}
+                candidates={leaders}
+                color={color}
+                round={round}
+                selected={selected}
+                onSelect={setSelected}
+              />
+            </div>
+          </section>
+        </Reveal>
+
+        {/* ---------- sources ---------- */}
+        <div className='mx-auto mt-16 max-w-3xl space-y-1 text-center text-xs text-ink-3'>
           <p>
-            Renda:{' '}
+            Votos:{' '}
             <a
-              className='underline hover:text-ink'
-              href={income.source.url}
+              className='underline decoration-white/20 underline-offset-2 hover:text-ink'
+              href='https://resultados.tse.jus.br/oficial/app/index.html'
               target='_blank'
               rel='noreferrer'
             >
-              {income.source.name}
-            </a>
-            . {income.notes.join(' ')}
+              TSE — Portal de Resultados
+            </a>{' '}
+            (eleição {election?.electionCode ?? '—'}
+            {election?.updatedAt
+              ? `, atualizado em ${new Date(election.updatedAt).toLocaleString('pt-BR')}`
+              : ''}
+            ). Percentuais sobre votos válidos.
           </p>
-        )}
-        <p>Mapa: @svg-maps/brazil (CC BY 4.0).</p>
-      </footer>
+          {income && (
+            <p>
+              Renda:{' '}
+              <a
+                className='underline decoration-white/20 underline-offset-2 hover:text-ink'
+                href={income.source.url}
+                target='_blank'
+                rel='noreferrer'
+              >
+                {income.source.name}
+              </a>
+              . {income.notes.join(' ')}
+            </p>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
@@ -338,9 +369,11 @@ export default function Dashboard() {
 function StateTooltip({
   row,
   color,
+  round,
 }: {
   row?: StateRow;
   color: (party: string) => string;
+  round: Round;
 }) {
   if (!row) return null;
   return (
@@ -355,13 +388,15 @@ function StateTooltip({
           key={c.number}
           className='flex items-center justify-between gap-2 text-xs'
         >
-          <span className='flex items-center gap-1.5 truncate'>
-            <span
-              className='h-2 w-2 shrink-0 rounded-full'
-              style={{ background: color(c.party) }}
-              aria-hidden
+          <span className='flex min-w-0 items-center gap-2 py-0.5'>
+            <CandidateAvatar
+              name={c.name}
+              photoId={c.photoId}
+              round={round}
+              color={color(c.party)}
+              size={20}
             />
-            {c.name}
+            <span className='truncate'>{c.name}</span>
           </span>
           <span className='font-medium'>{fmtPct(c.pct)}</span>
         </div>
@@ -413,7 +448,7 @@ function MapLegend({
         <div key={c.number}>
           <p className='mb-1 text-xs text-ink-2'>{c.name}</p>
           <div className='flex h-2.5 w-28 overflow-hidden rounded-full'>
-            {[0.3, 0.475, 0.65, 0.825, 1].map((t) => (
+            {[0.4, 0.55, 0.7, 0.85, 1].map((t) => (
               <span
                 key={t}
                 className='flex-1'

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { NEUTRAL, NEUTRAL_DARK } from '@/lib/colors';
+import { NEUTRAL_DARK } from '@/lib/colors';
 import type {
   ElectionResponse,
   IncomeResponse,
@@ -101,15 +101,7 @@ export function useIncome() {
   return useAsync(loadIncome, []);
 }
 
-/** Neutral map/chart base that follows the system color scheme (light/dark). */
+/** Neutral map/chart base. The site is dark-only, so this is always the dark neutral. */
 export function useNeutral() {
-  const [neutral, setNeutral] = useState(NEUTRAL);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const sync = () => setNeutral(mq.matches ? NEUTRAL_DARK : NEUTRAL);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-  return neutral;
+  return NEUTRAL_DARK;
 }

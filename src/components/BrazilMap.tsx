@@ -88,7 +88,7 @@ export default function BrazilMap({
 
       {hover && (
         <div
-          className='pointer-events-none absolute z-10 w-60 rounded-lg border border-line bg-surface p-3 text-sm shadow-lg'
+          className='pointer-events-none absolute z-10 w-60 rounded-xl border border-line-strong bg-black/80 p-3 text-sm shadow-2xl backdrop-blur-md'
           style={{
             left: Math.max(
               0,

@@ -206,7 +206,7 @@ export default function IncomeVoteScatter({
 
           {active && (
             <div
-              className='pointer-events-none absolute rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-md'
+              className='pointer-events-none absolute rounded-xl border border-line-strong bg-black/80 px-3 py-2 text-xs shadow-2xl backdrop-blur-md'
               style={{
                 left: `${(sx(active.x) / W) * 100}%`,
                 top: `${(sy(active.y) / H) * 100}%`,

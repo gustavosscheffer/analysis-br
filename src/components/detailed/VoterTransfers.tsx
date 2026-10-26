@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import CandidateAvatar from '../CandidateAvatar';
 import SegmentedControl from '../SegmentedControl';
 import { useTransfers } from '@/hooks/useAnalysisData';
 import { OTHER_COLOR, partyColor } from '@/lib/colors';
@@ -33,12 +34,14 @@ function Row({
   group,
   data,
   partyOrder,
+  photoId,
 }: {
   origin: TransferOption;
   k: number;
   group: TransferGroup;
   data: TransfersResponse;
   partyOrder: string[];
+  photoId?: string;
 }) {
   const people = group.originVotes[k] ?? 0;
   const row = group.matrix[k];
@@ -53,16 +56,38 @@ function Row({
 
   return (
     <li className='grid gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)] sm:items-center'>
-      <div className='min-w-0'>
-        <p className='truncate text-sm font-medium'>{origin.label}</p>
-        <p className='text-[11px] text-ink-3'>
-          {fmtPeople(people)} no 1º turno
-          {widest > WIDE_INTERVAL && (
-            <span className='ml-1.5 whitespace-nowrap rounded-full border border-line px-1.5 py-px text-[10px] uppercase tracking-wider'>
-              incerteza alta
-            </span>
-          )}
-        </p>
+      <div className='flex min-w-0 items-center gap-2.5'>
+        {origin.kind === 'candidate' ? (
+          <CandidateAvatar
+            name={origin.label}
+            photoId={photoId}
+            round={1}
+            color={partyColor(origin.party ?? '', partyOrder)}
+            size={30}
+          />
+        ) : (
+          <span
+            className='flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-neutral text-xs font-semibold text-ink-2'
+            aria-hidden
+          >
+            {origin.kind === 'others'
+              ? '+'
+              : origin.kind === 'blank_null'
+                ? '∅'
+                : '—'}
+          </span>
+        )}
+        <div className='min-w-0'>
+          <p className='truncate text-sm font-medium'>{origin.label}</p>
+          <p className='text-[11px] text-ink-3'>
+            {fmtPeople(people)} no 1º turno
+            {widest > WIDE_INTERVAL && (
+              <span className='ml-1.5 whitespace-nowrap rounded-full border border-line px-1.5 py-px text-[10px] uppercase tracking-wider'>
+                incerteza alta
+              </span>
+            )}
+          </p>
+        </div>
       </div>
       <div
         className='flex h-7 gap-0.5 overflow-hidden rounded-md'
@@ -72,7 +97,7 @@ function Row({
         {row.map((share, j) => (
           <div
             key={data.destinations[j].key}
-            className='flex items-center justify-center text-xs font-medium'
+            className='flex items-center justify-center text-xs font-medium transition-[width] duration-700 ease-out motion-reduce:transition-none'
             style={{
               width: `${share * 100}%`,
               background: destinationColor(data.destinations[j], partyOrder),
@@ -90,7 +115,12 @@ function Row({
   );
 }
 
-export default function VoterTransfers() {
+export default function VoterTransfers({
+  photos = {},
+}: {
+  /** candidate number → TSE photo id (1st round) */
+  photos?: Record<string, string>;
+}) {
   const { data, loading, error } = useTransfers();
   const [groupKey, setGroupKey] = useState('br');
 
@@ -100,9 +130,10 @@ export default function VoterTransfers() {
       groupKey === 'br'
         ? data.national
         : (data.groups.find((g) => g.key === groupKey) ?? data.national);
-    const partyOrder = data.destinations
-      .filter((d) => d.kind === 'candidate')
-      .map((d) => d.party ?? '');
+    // finalists come first in `origins`, so their colors match the destinations
+    const partyOrder = data.origins
+      .filter((o) => o.kind === 'candidate')
+      .map((o) => o.party ?? '');
     const finalistKeys = new Set(
       data.destinations.filter((d) => d.kind === 'candidate').map((d) => d.key),
     );
@@ -160,6 +191,7 @@ export default function VoterTransfers() {
         group={group}
         data={data}
         partyOrder={partyOrder}
+        photoId={o.number ? photos[o.number] : undefined}
       />
     ));
 
@@ -196,11 +228,21 @@ export default function VoterTransfers() {
         <li className='mr-1 text-ink-3'>No 2º turno:</li>
         {data.destinations.map((d) => (
           <li key={d.key} className='flex items-center gap-1.5'>
-            <span
-              className='h-2.5 w-2.5 rounded-sm'
-              style={{ background: destinationColor(d, partyOrder) }}
-              aria-hidden
-            />
+            {d.kind === 'candidate' ? (
+              <CandidateAvatar
+                name={d.label}
+                photoId={d.number ? photos[d.number] : undefined}
+                round={1}
+                color={destinationColor(d, partyOrder)}
+                size={20}
+              />
+            ) : (
+              <span
+                className='h-2.5 w-2.5 rounded-sm'
+                style={{ background: destinationColor(d, partyOrder) }}
+                aria-hidden
+              />
+            )}
             {d.kind === 'candidate'
               ? `votou em ${d.label}`
               : d.kind === 'blank_null'

@@ -8,6 +8,7 @@ import {
   type StateRow,
   type TransferSplit,
 } from '@/lib/analysis';
+import CandidateAvatar from '../CandidateAvatar';
 import { fmtBRL, fmtPct } from '@/lib/stats';
 import type { CandidateResult } from '@/lib/types';
 
@@ -85,7 +86,7 @@ function SplitRow({
           ].map(({ c, pct }) => (
             <div
               key={c.number}
-              className='flex items-center justify-center text-xs font-medium text-white'
+              className='flex items-center justify-center text-xs font-medium text-white transition-[width] duration-700 ease-out motion-reduce:transition-none'
               style={{ width: `${pct}%`, background: color(c.party) }}
             >
               {pct >= 12 ? fmtPct(pct, 0) : ''}
@@ -226,11 +227,13 @@ export default function RoundShift({
         </h3>
         <ul className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2'>
           {finalists.map((c) => (
-            <li key={c.number} className='flex items-center gap-1.5'>
-              <span
-                className='h-2.5 w-2.5 rounded-sm'
-                style={{ background: color(c.party) }}
-                aria-hidden
+            <li key={c.number} className='flex items-center gap-2'>
+              <CandidateAvatar
+                name={c.name}
+                photoId={c.photoId}
+                round={2}
+                color={color(c.party)}
+                size={22}
               />
               ficou com {c.name}
             </li>

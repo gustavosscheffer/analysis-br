@@ -39,6 +39,12 @@ export function resultUrl(round: Round, area: string, folder = area) {
   return `${BASE}/${CYCLE}/${code}/dados/${folder}/${area}-c${OFFICE_PRESIDENT}-e${code6}-u.json`;
 }
 
+/** Official candidate photo, keyed by the candidate's `sqcand` (TSE sequence number). */
+export function photoUrl(round: Round, photoId: string) {
+  const code = ELECTION_CODES[round];
+  return `${BASE}/${CYCLE}/${code}/fotos/br/${photoId}.jpeg`;
+}
+
 /** State "abrangência" file: progress of every municipality in the state (lists their codes). */
 export function coverageUrl(round: Round, state: string) {
   const code = ELECTION_CODES[round];
@@ -110,6 +116,8 @@ function collectCandidates(root: Json): CandidateResult[] {
       votes: toNumber(c.vap),
       pct: toNumber(c.pvapn ?? c.pvap),
       status: toStr(c.st) || undefined,
+      elected: toStr(c.e) === 's',
+      photoId: toStr(c.sqcand) || undefined,
     });
   };
 

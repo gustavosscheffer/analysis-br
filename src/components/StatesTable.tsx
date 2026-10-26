@@ -2,13 +2,15 @@
 
 import { useMemo, useState } from 'react';
 import { fmtBRL, fmtPct } from '@/lib/stats';
-import type { CandidateResult } from '@/lib/types';
+import CandidateAvatar from './CandidateAvatar';
+import type { CandidateResult, Round } from '@/lib/types';
 import type { StateRow } from '@/lib/analysis';
 
 interface Props {
   rows: StateRow[];
   candidates: CandidateResult[];
   color: (party: string) => string;
+  round: Round;
   selected: string | null;
   onSelect: (state: string | null) => void;
 }
@@ -19,6 +21,7 @@ export default function StatesTable({
   rows,
   candidates,
   color,
+  round,
   selected,
   onSelect,
 }: Props) {
@@ -81,11 +84,13 @@ export default function StatesTable({
             {candidates.map((c) =>
               header(
                 c.number,
-                <span className='inline-flex items-center gap-1.5'>
-                  <span
-                    className='h-2 w-2 rounded-full'
-                    style={{ background: color(c.party) }}
-                    aria-hidden
+                <span className='inline-flex items-center gap-2'>
+                  <CandidateAvatar
+                    name={c.name}
+                    photoId={c.photoId}
+                    round={round}
+                    color={color(c.party)}
+                    size={22}
                   />
                   {c.name}
                 </span>,
