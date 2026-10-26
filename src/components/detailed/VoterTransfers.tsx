@@ -15,6 +15,7 @@ import type {
 const BLANK_NULL_COLOR = OTHER_COLOR;
 const ABSTENTION_COLOR = '#c4c2bb';
 const WIDE_INTERVAL = 25;
+const LOW_INFO = 0.5; // share of the estimate that comes from the data
 
 function fmtPeople(n: number) {
   if (n >= 1e6)
@@ -48,6 +49,7 @@ function Row({
   const widest = Math.max(
     ...row.map((_, j) => (group.upper[k][j] - group.lower[k][j]) * 100),
   );
+  const lowInfo = (data.originDataShare?.[k] ?? 1) < LOW_INFO;
   const describe = (j: number) =>
     `${data.destinations[j].label}: ${fmtPct(row[j] * 100, 0)} (entre ${fmtPct(
       group.lower[k][j] * 100,
@@ -81,7 +83,15 @@ function Row({
           <p className='truncate text-sm font-medium'>{origin.label}</p>
           <p className='text-[11px] text-ink-3'>
             {fmtPeople(people)} no 1º turno
-            {widest > WIDE_INTERVAL && (
+            {lowInfo && (
+              <span
+                className='ml-1.5 whitespace-nowrap rounded-full border border-amber-400/40 px-1.5 py-px text-[10px] uppercase tracking-wider text-amber-200'
+                title='Poucos eleitores: os resultados por município quase não distinguem esse grupo, e a estimativa fica perto do comportamento médio do eleitorado.'
+              >
+                pouca informação
+              </span>
+            )}
+            {!lowInfo && widest > WIDE_INTERVAL && (
               <span className='ml-1.5 whitespace-nowrap rounded-full border border-line px-1.5 py-px text-[10px] uppercase tracking-wider'>
                 incerteza alta
               </span>

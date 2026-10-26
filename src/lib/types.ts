@@ -82,6 +82,11 @@ export interface TransfersResponse {
   electionCodes: { 1: string; 2: string };
   origins: TransferOption[];
   destinations: TransferOption[];
+  /**
+   * Share of each origin's estimate that comes from the data rather than from
+   * the prior (0–1). Below 0.5 the origin is flagged as "pouca informação".
+   */
+  originDataShare?: number[];
   national: TransferGroup;
   groups: TransferGroup[];
   notes: string[];
