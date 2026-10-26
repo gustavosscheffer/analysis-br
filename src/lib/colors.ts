@@ -1,7 +1,3 @@
-/**
- * Color follows the party (the entity), never its rank:
- * switching rounds does not repaint candidates who stay in the race.
- */
 const BY_PARTY: Record<string, string> = {
   PT: '#e34948', // red
   PL: '#2a78d6', // blue
