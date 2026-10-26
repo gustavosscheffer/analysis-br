@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { NEUTRAL_DARK } from '@/lib/colors';
 import type {
   ElectionResponse,
+  FactorsResponse,
   IncomeResponse,
   Round,
   TransfersResponse,
@@ -53,6 +54,19 @@ function loadTransfers(): Promise<TransfersResponse> {
   return transfersCache;
 }
 
+let factorsCache: Promise<FactorsResponse> | null = null;
+
+function loadFactors(): Promise<FactorsResponse> {
+  if (!factorsCache) {
+    factorsCache = fetch('/api/factors').then(async (r) => {
+      if (!r.ok) throw new Error('Não foi possível carregar os indicadores.');
+      return (await r.json()) as FactorsResponse;
+    });
+    factorsCache.catch(() => (factorsCache = null));
+  }
+  return factorsCache;
+}
+
 interface AsyncState<T> {
   data: T | null;
   loading: boolean;
@@ -95,6 +109,10 @@ export function useElection(round: Round) {
 
 export function useTransfers() {
   return useAsync(loadTransfers, []);
+}
+
+export function useFactors() {
+  return useAsync(loadFactors, []);
 }
 
 export function useIncome() {

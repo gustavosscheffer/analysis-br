@@ -12,6 +12,8 @@ interface Props {
   color: (party: string) => string;
   round: Round;
   showStates?: boolean;
+  /** text shown next to each group's label (defaults to its average income) */
+  metric?: (g: GroupStats) => string;
 }
 
 interface Segment {
@@ -44,6 +46,7 @@ export default function GroupShareBars({
   color,
   round,
   showStates,
+  metric,
 }: Props) {
   const hasOthers = groups.some((g) =>
     segmentsOf(g, candidates, color).some((s) => s.key === 'other'),
@@ -85,8 +88,9 @@ export default function GroupShareBars({
               <div className='mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-sm'>
                 <span className='font-medium text-ink'>{g.label}</span>
                 <span className='text-xs text-ink-3'>
-                  Renda média{' '}
-                  {g.income !== null ? fmtBRL.format(g.income) : '—'}
+                  {metric
+                    ? metric(g)
+                    : `Renda média ${g.income !== null ? fmtBRL.format(g.income) : '—'}`}
                   {showStates && (
                     <>
                       {' · '}

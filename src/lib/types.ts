@@ -86,3 +86,41 @@ export interface TransfersResponse {
   groups: TransferGroup[];
   notes: string[];
 }
+
+// ---------- public security (FBSP) ----------
+
+export interface StateSecurity {
+  state: string;
+  value: number; // MVI per 100k, latest year
+  previous: number; // MVI per 100k, previous year
+}
+
+export interface SecurityResponse {
+  year: number;
+  previousYear: number;
+  indicator: string; // UI text
+  unit: string; // UI text
+  national: number;
+  nationalPrevious: number;
+  states: StateSecurity[];
+  source: { name: string; url: string };
+  notes: string[];
+}
+
+// ---------- socioeconomic factors (income, violence, urbanization, education) ----------
+
+export type FactorKey = 'income' | 'violence' | 'urbanization' | 'education';
+
+export interface FactorData {
+  key: FactorKey;
+  year: number;
+  national: number;
+  values: Record<string, number>; // state code → value
+  previous?: { year: number; national: number; values: Record<string, number> };
+  source: { name: string; url: string };
+  notes: string[];
+}
+
+export interface FactorsResponse {
+  factors: FactorData[];
+}

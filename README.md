@@ -7,6 +7,7 @@ renda domiciliar per capita (IBGE). Projeto de portfólio em **Next.js 16 + Reac
 
 - Menu superior com as análises; novas rotas entram em `src/lib/navigation.ts`
 - **Análise detalhada** (`/detailed`): voto por região e por faixa de renda, correlação dentro de cada região, extremos de renda e mudança do 1º para o 2º turno
+- **Visão geral — Fatores x Voto** (`/?fator=income|violence|urbanization|education`): placar nacional com os cards dos candidatos +: renda, violência, urbanização e escolaridade lado a lado — mapa do fator, dispersão fator x voto, correlação simples e parcial (descontada a renda), comparação "qual fator pesa mais?" com matriz de correlação entre fatores, voto por tercil e tabela com todos os indicadores. `/factors` e `/security` redirecionam para `/`
 
 - Mapa do Brasil por UF, colorido pelo vencedor (intensidade = % de votos válidos) ou pela renda per capita
 - Alternância entre 1º e 2º turno
@@ -63,6 +64,17 @@ Documentação: [Informações técnicas sobre a divulgação de resultados](htt
 Rendimento nominal mensal domiciliar per capita 2025 (PNAD Contínua), divulgado anualmente pelo IBGE.
 Como muda uma vez por ano, fica versionado em `src/lib/income.ts`.
 
+### Fatores socioeconômicos
+
+Versionados em `src/lib/` e servidos por `GET /api/factors`:
+
+| Fator | Indicador | Fonte |
+| --- | --- | --- |
+| Renda | Rendimento domiciliar per capita 2025 (R$) | IBGE — PNAD Contínua |
+| Violência | Mortes violentas intencionais por 100 mil hab., 2025 | FBSP — Anuário Brasileiro de Segurança Pública 2026, Tabela 01 |
+| Urbanização | % da população em área urbana, 2022 | IBGE — Censo 2022 ([SIDRA 9923](https://sidra.ibge.gov.br/tabela/9923)) |
+| Escolaridade | Média de anos de estudo, 25 anos ou mais, 2025 | IBGE — PNAD Contínua ([SIDRA 7126](https://sidra.ibge.gov.br/tabela/7126)) |
+
 ### Transferência de votos entre turnos (inferência ecológica)
 
 A seção "Para onde foram os eleitores de cada candidato" (em `/detailed`) estima o que os
@@ -102,9 +114,9 @@ Para testar contra o ambiente de simulação do TSE, troque `TSE_BASE_URL` e os 
 ## Próximos passos (ideias para v2)
 
 - Nível municipal (arquivos `{uf}{municipio}-c0001-...`) com zoom no estado
-- Outras variáveis socioeconômicas (IDH, Bolsa Família, escolaridade)
+- Outras variáveis socioeconômicas (IDH, Bolsa Família)
 - Comparação 2022 x 2026
 
 ## Créditos
 
-Votos: TSE · Renda: IBGE · Mapa: [@svg-maps/brazil](https://www.npmjs.com/package/@svg-maps/brazil) (CC BY 4.0)
+Votos: TSE · Renda, urbanização e escolaridade: IBGE · Violência: FBSP · Mapa: [@svg-maps/brazil](https://www.npmjs.com/package/@svg-maps/brazil) (CC BY 4.0)

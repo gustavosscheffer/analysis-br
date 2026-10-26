@@ -75,3 +75,26 @@ export function incomeColor(t: number, dark = false): string {
   const k = Math.max(0, Math.min(0.9999, t));
   return ramp[Math.floor(k * ramp.length)];
 }
+
+/**
+ * Sequential amber ramp for violence (dark → bright = low → high on the dark canvas).
+ * Amber keeps it clear of the party reds and blues.
+ */
+const VIOLENCE_RAMP = [
+  '#3a2a06',
+  '#5c420a',
+  '#86600d',
+  '#b07f10',
+  '#d99c12',
+  '#f2b742',
+  '#f8d488',
+];
+
+export function violenceRamp() {
+  return VIOLENCE_RAMP;
+}
+
+export function violenceColor(t: number): string {
+  const k = Math.max(0, Math.min(0.9999, t));
+  return VIOLENCE_RAMP[Math.floor(k * VIOLENCE_RAMP.length)];
+}
