@@ -142,3 +142,54 @@ export interface FactorData {
 export interface FactorsResponse {
   factors: FactorData[];
 }
+
+// ---------- vote model (scripts/train-vote-model.py) ----------
+
+export interface ModelMetrics {
+  mae: number; // p.p., each municipality counts the same
+  maeWeighted: number; // p.p., weighted by valid votes
+  r2: number;
+  within5: number; // share of municipalities within ±5 p.p.
+}
+
+export interface ModelResult {
+  features: 'socio' | 'geo' | 'none';
+  model: 'linear' | 'boosting' | 'national';
+  cv: ModelMetrics;
+  leaveStateOut?: ModelMetrics;
+}
+
+export interface ModelMunicipality {
+  tse: string;
+  ibge: number;
+  name: string;
+  uf: string;
+  pop: number;
+  valid: number;
+  actual: number; // % of the target candidate among the two finalists
+  predicted: number; // out-of-fold, socioeconomic gradient boosting
+  lat: number;
+  lon: number;
+}
+
+export interface VoteModelResponse {
+  generatedAt: string;
+  target: string; // candidate number
+  finalists: string[];
+  observations: number;
+  dropped: number;
+  nationalShare: number;
+  features: Record<string, { label: string; unit: string }>;
+  models: Record<string, ModelResult>;
+  importance: Record<'socio' | 'geo', { key: string; increase: number }[]>;
+  partialDependence: { key: string; x: number[]; y: number[] }[];
+  states: {
+    state: string;
+    actual: number;
+    predicted: number;
+    residual: number;
+    municipalities: number;
+  }[];
+  municipalities: ModelMunicipality[];
+  method: string;
+}

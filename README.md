@@ -96,6 +96,32 @@ e tabela), com dez indicadores em `src/lib/economy.ts`, servidos por `GET /api/e
 A página reaproveita `FactorAnalysis` com um "conjunto de fatores" (`FACTOR_SETS` em
 `src/lib/factors.ts`).
 
+### Modelo preditivo (`/model`)
+
+Prevê o percentual do candidato mais votado no 2º turno em cada um dos 5.570 municípios a partir
+do perfil socioeconômico (Censo 2022 e PIB dos Municípios) e mostra onde o voto fugiu do previsto.
+
+```bash
+npm run fetch:municipal                       # baixa os indicadores municipais do IBGE (.cache/ibge)
+pip install -r scripts/requirements.txt       # numpy, pandas, scikit-learn
+python3 scripts/train-vote-model.py           # treina e grava src/data/vote-model.json (~4 min)
+python3 scripts/build-municipal-map.py        # (opcional) refaz public/geo/municipalities.json
+```
+
+- Variáveis: renda per capita mediana, alfabetização, idade mediana, índice de envelhecimento,
+  % urbana, população, densidade, PIB per capita e peso da agropecuária, indústria e setor
+  público. Cor/raça e religião ficaram de fora de propósito.
+- Modelos: regressão linear (referência) e gradient boosting, com e sem geografia (região,
+  latitude, longitude), ponderados pelos votos válidos.
+- Tudo fora da amostra: validação cruzada em 5 partes e, no teste mais difícil, um estado inteiro
+  fora do treino. Resultado (só socioeconômico, gradient boosting): erro médio de 6,0 p.p.,
+  R² 0,76; com um estado fora, R² 0,67. Com geografia: 4,6 p.p., R² 0,86.
+- Importância das variáveis por permutação (fora da amostra) e curvas de dependência parcial.
+- O mapa "onde o voto surpreendeu" usa os resíduos fora da amostra do modelo socioeconômico.
+- Códigos TSE → IBGE: [betafcc/Municipios-Brasileiros-TSE](https://github.com/betafcc/Municipios-Brasileiros-TSE);
+  coordenadas: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros);
+  malha: [tbrugz/geodata-br](https://github.com/tbrugz/geodata-br) (CC0, a partir do IBGE).
+
 ### Transferência de votos entre turnos (inferência ecológica)
 
 A seção "Para onde foram os eleitores de cada candidato" (em `/detailed`) estima o que os

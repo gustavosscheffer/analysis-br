@@ -5,6 +5,7 @@ import { NEUTRAL_DARK } from '@/lib/colors';
 import type {
   ElectionResponse,
   FactorsResponse,
+  VoteModelResponse,
   IncomeResponse,
   Round,
   TransfersResponse,
@@ -111,6 +112,48 @@ export function useElection(round: Round) {
 
 export function useTransfers() {
   return useAsync(loadTransfers, []);
+}
+
+const jsonCache = new Map<string, Promise<unknown>>();
+
+function loadJson<T>(url: string, message: string): Promise<T> {
+  let cached = jsonCache.get(url) as Promise<T> | undefined;
+  if (!cached) {
+    cached = fetch(url).then(async (r) => {
+      if (!r.ok) {
+        const body = await r.json().catch(() => null);
+        throw new Error(body?.error ?? message);
+      }
+      return (await r.json()) as T;
+    });
+    cached.catch(() => jsonCache.delete(url));
+    jsonCache.set(url, cached);
+  }
+  return cached;
+}
+
+/** Results of the municipal vote model. */
+export function useVoteModel() {
+  return useAsync(
+    () =>
+      loadJson<VoteModelResponse>(
+        '/api/vote-model',
+        'Não foi possível carregar o modelo.',
+      ),
+    [],
+  );
+}
+
+/** SVG paths of every municipality, keyed by IBGE code (public/geo). */
+export function useMunicipalMap() {
+  return useAsync(
+    () =>
+      loadJson<{ viewBox: string; paths: Record<string, string> }>(
+        '/geo/municipalities.json',
+        'Não foi possível carregar o mapa dos municípios.',
+      ),
+    [],
+  );
 }
 
 /** Indicators of a factor set: '/api/factors' or '/api/economy'. */

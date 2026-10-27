@@ -8,5 +8,6 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Visão geral', href: '/' },
   { label: 'Análise detalhada', href: '/detailed' },
   { label: 'Cenário econômico', href: '/economy' },
+  { label: 'Modelo preditivo', href: '/model' },
   { label: 'Investimento', soon: true },
 ];

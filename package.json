@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "build:transfers": "tsx scripts/build-transfers.mts"
+    "build:transfers": "tsx scripts/build-transfers.mts",
+    "fetch:municipal": "tsx scripts/fetch-municipal.mts"
   },
   "dependencies": {
     "@svg-maps/brazil": "2.0.0",
