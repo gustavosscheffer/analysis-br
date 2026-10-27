@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import FactorAnalysis from '@/components/factors/FactorAnalysis';
-import { isFactorKey } from '@/lib/factors';
+import { isFactorIn, SOCIAL_SET } from '@/lib/factors';
 
 export const metadata: Metadata = { title: 'Visão geral' };
 
@@ -12,6 +12,8 @@ export default async function Home({
 }) {
   const { fator } = await searchParams;
   return (
-    <FactorAnalysis initialFactor={isFactorKey(fator) ? fator : 'income'} />
+    <FactorAnalysis
+      initialFactor={isFactorIn(SOCIAL_SET, fator) ? fator : undefined}
+    />
   );
 }

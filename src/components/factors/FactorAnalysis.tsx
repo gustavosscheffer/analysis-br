@@ -15,7 +15,7 @@ import GroupShareBars from '../detailed/GroupShareBars';
 import FactorComparison, { type FactorCorrelation } from './FactorComparison';
 import {
   useElection,
-  useFactors,
+  useFactorSet,
   useIncome,
   useNeutral,
 } from '@/hooks/useAnalysisData';
@@ -29,7 +29,13 @@ import {
   type StateRow,
 } from '@/lib/analysis';
 import { mix, partyColor } from '@/lib/colors';
-import { FACTOR_ORDER, FACTORS, rampColor } from '@/lib/factors';
+import {
+  FACTOR_SETS,
+  FACTORS,
+  rampColor,
+  type FactorSet,
+  type FactorSetId,
+} from '@/lib/factors';
 import {
   correlationPValue,
   describeCorrelation,
@@ -89,11 +95,17 @@ function Correlation({
 }
 
 export default function FactorAnalysis({
-  initialFactor = 'income',
+  setId = 'social',
+  initialFactor,
 }: {
+  setId?: FactorSetId;
   initialFactor?: FactorKey;
 }) {
-  const [factor, setFactor] = useState<FactorKey>(initialFactor);
+  const set = FACTOR_SETS[setId];
+  const order = set.order;
+  const [factor, setFactor] = useState<FactorKey>(
+    initialFactor ?? set.defaultKey,
+  );
   const [round, setRound] = useState<Round>(2);
   const [mode, setMode] = useState<MapMode>('factor');
   const [selected, setSelected] = useState<string | null>(null);
@@ -103,20 +115,20 @@ export default function FactorAnalysis({
   // keep ?fator= in the URL so a factor can be linked directly
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (factor === 'income') url.searchParams.delete('fator');
+    if (factor === set.defaultKey) url.searchParams.delete('fator');
     else url.searchParams.set('fator', factor);
     window.history.replaceState(null, '', url);
-  }, [factor]);
+  }, [factor, set.defaultKey]);
 
   const electionState = useElection(round);
   const incomeState = useIncome();
-  const factorsState = useFactors();
+  const factorsState = useFactorSet(set.endpoint);
   const election = electionState.data;
   const error = electionState.error ?? incomeState.error ?? factorsState.error;
 
   const cfg = FACTORS[factor];
-  // control variable for the partial correlation: income, or education when looking at income
-  const control: FactorKey = factor === 'income' ? 'education' : 'income';
+  // control variable for the partial correlation (income, unless the factor is income)
+  const control: FactorKey = set.control(factor);
 
   const data = useMemo(() => {
     const m = new Map<FactorKey, FactorData>();
@@ -198,17 +210,18 @@ export default function FactorAnalysis({
   // ---------- correlations ----------
   const stats = useMemo(() => {
     if (!focusCandidate || !data.size) return null;
+    const needed = [...new Set<FactorKey>([...order, 'income', control])];
     const usable = rows.filter(
       (r) =>
         candidatePct(r, focusCandidate.number) !== null &&
-        FACTOR_ORDER.every((k) => valueOf(k, r.code) !== null),
+        needed.every((k) => valueOf(k, r.code) !== null),
     );
     const vote = usable.map((r) => candidatePct(r, focusCandidate.number)!);
     const series = Object.fromEntries(
-      FACTOR_ORDER.map((k) => [k, usable.map((r) => valueOf(k, r.code)!)]),
+      needed.map((k) => [k, usable.map((r) => valueOf(k, r.code)!)]),
     ) as Record<FactorKey, number[]>;
 
-    const comparison: FactorCorrelation[] = FACTOR_ORDER.map((k) => ({
+    const comparison: FactorCorrelation[] = order.map((k) => ({
       key: k,
       r: linearRegression(series[k], vote)?.r ?? null,
       partial:
@@ -217,10 +230,10 @@ export default function FactorAnalysis({
           : partialCorrelation(series[k], vote, series.income),
     }));
     const matrix = Object.fromEntries(
-      FACTOR_ORDER.map((a) => [
+      order.map((a) => [
         a,
         Object.fromEntries(
-          FACTOR_ORDER.map((b) => [
+          order.map((b) => [
             b,
             a === b ? 1 : (linearRegression(series[a], series[b])?.r ?? null),
           ]),
@@ -239,7 +252,7 @@ export default function FactorAnalysis({
       partial: partialCorrelation(series[factor], vote, series[control]),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, focusCandidate, data, factor, control]);
+  }, [rows, focusCandidate, data, factor, control, order]);
 
   // ---------- groups (terciles of the current factor) ----------
   const groups = useMemo(() => {
@@ -295,32 +308,35 @@ export default function FactorAnalysis({
               className='h-1.5 w-1.5 rounded-full'
               style={{ background: cfg.accent }}
             />
-            Renda · Violência · Urbanização · Escolaridade
+            {set.eyebrow}
           </span>
           <h1 className='display mx-auto mt-6 max-w-4xl text-[44px] sm:text-7xl lg:text-[84px]'>
-            Fatores
+            {set.titleTop}
             <br />
-            <span className='text-ink-3'>x voto</span>
+            <span className='text-ink-3'>{set.titleBottom}</span>
           </h1>
           <p className='mx-auto mt-6 max-w-xl text-lg text-ink-2 sm:text-xl'>
-            Quatro características dos estados lado a lado com o voto para
-            presidente — e o que cada uma diz além da renda.
+            {set.subtitle}
           </p>
         </Reveal>
         <Reveal
           delay={150}
           className='relative mt-10 flex flex-col items-center gap-3'
         >
-          <SegmentedControl
-            label='Fator'
-            hideLabel
-            value={factor}
-            options={FACTOR_ORDER.map((k) => ({
-              value: k,
-              label: FACTORS[k].label,
-            }))}
-            onChange={(v) => setFactor(v as FactorKey)}
-          />
+          {set.groups.length === 1 ? (
+            <SegmentedControl
+              label={set.groups[0].label}
+              hideLabel
+              value={factor}
+              options={order.map((k) => ({
+                value: k,
+                label: FACTORS[k].label,
+              }))}
+              onChange={(v) => setFactor(v as FactorKey)}
+            />
+          ) : (
+            <FactorPicker set={set} value={factor} onChange={setFactor} />
+          )}
           <div className='flex flex-wrap justify-center gap-3'>
             <SegmentedControl
               label='Turno'
@@ -455,6 +471,7 @@ export default function FactorAnalysis({
             <FactorPanel
               row={selectedRow}
               factor={factor}
+              order={order}
               data={data}
               national={election?.national?.candidates ?? candidates}
               round={round}
@@ -469,12 +486,12 @@ export default function FactorAnalysis({
             <section className='mt-24'>
               <div className='mb-8 text-center'>
                 <h2 className='section-title text-3xl sm:text-5xl'>
-                  Qual fator pesa mais?
+                  {set.comparisonTitle}
                 </h2>
                 <p className='mx-auto mt-4 max-w-lg text-ink-2'>
-                  A correlação de cada fator com o voto em {focusCandidate.name}
-                  , e o que sobra dela depois de descontar a renda. Clique num
-                  fator para explorá-lo.
+                  A correlação de cada {set.noun} com o voto em{' '}
+                  {focusCandidate.name}, e o que sobra dela depois de descontar
+                  a renda. Clique num {set.noun} para explorá-lo.
                 </p>
               </div>
               <div className='card p-5 sm:p-8'>
@@ -483,6 +500,8 @@ export default function FactorAnalysis({
                   rows={stats.comparison}
                   matrix={stats.matrix}
                   n={stats.n}
+                  order={order}
+                  noun={set.noun}
                   active={factor}
                   onSelect={setFactor}
                 />
@@ -632,6 +651,7 @@ export default function FactorAnalysis({
               <FactorTable
                 rows={rows}
                 data={data}
+                order={order}
                 active={factor}
                 candidates={leaders}
                 color={color}
@@ -645,7 +665,7 @@ export default function FactorAnalysis({
 
         {data.size > 0 && (
           <div className='mx-auto mt-16 max-w-3xl space-y-1 text-center text-xs text-ink-3'>
-            {FACTOR_ORDER.map((k) => {
+            {[...new Set<FactorKey>([...order, 'income'])].map((k) => {
               const d = data.get(k);
               if (!d) return null;
               return (
@@ -791,6 +811,7 @@ function HowToRead(p: {
 function FactorPanel({
   row,
   factor,
+  order,
   data,
   national,
   round,
@@ -798,6 +819,7 @@ function FactorPanel({
 }: {
   row: StateRow | null;
   factor: FactorKey;
+  order: FactorKey[];
   data: Map<FactorKey, FactorData>;
   national: CandidateResult[];
   round: Round;
@@ -863,17 +885,19 @@ function FactorPanel({
 
       {row && (
         <dl className='mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-4 text-xs'>
-          {FACTOR_ORDER.filter((k) => k !== factor).map((k) => {
-            const v = data.get(k)?.values[row.code];
-            return (
-              <div key={k}>
-                <dt className='text-ink-3'>{FACTORS[k].label}</dt>
-                <dd className='font-medium tabular-nums'>
-                  {v != null ? FACTORS[k].format(v) : '—'}
-                </dd>
-              </div>
-            );
-          })}
+          {order
+            .filter((k) => k !== factor)
+            .map((k) => {
+              const v = data.get(k)?.values[row.code];
+              return (
+                <div key={k}>
+                  <dt className='text-ink-3'>{FACTORS[k].label}</dt>
+                  <dd className='font-medium tabular-nums'>
+                    {v != null ? FACTORS[k].format(v) : '—'}
+                  </dd>
+                </div>
+              );
+            })}
         </dl>
       )}
 
@@ -921,6 +945,7 @@ type SortKey = FactorKey | 'name' | string;
 function FactorTable({
   rows,
   data,
+  order,
   active,
   candidates,
   color,
@@ -930,6 +955,7 @@ function FactorTable({
 }: {
   rows: StateRow[];
   data: Map<FactorKey, FactorData>;
+  order: FactorKey[];
   active: FactorKey;
   candidates: CandidateResult[];
   color: (party: string) => string;
@@ -937,6 +963,7 @@ function FactorTable({
   selected: string | null;
   onSelect: (s: string | null) => void;
 }) {
+  const compact = order.length > 5;
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({
     key: active,
     desc: true,
@@ -945,7 +972,7 @@ function FactorTable({
 
   const value = (r: StateRow, key: SortKey): number | string | null => {
     if (key === 'name') return r.name;
-    if ((FACTOR_ORDER as string[]).includes(key))
+    if ((order as string[]).includes(key))
       return data.get(key as FactorKey)?.values[r.code] ?? null;
     return candidatePct(r, key);
   };
@@ -983,11 +1010,22 @@ function FactorTable({
   );
 
   return (
-    <table className='w-full min-w-[760px] text-sm'>
+    <table
+      className={`w-full text-sm ${compact ? 'min-w-[1100px]' : 'min-w-[760px]'}`}
+    >
       <thead className='border-b border-line text-xs text-ink-2'>
         <tr>
           {header('name', 'Estado', 'text-left')}
-          {FACTOR_ORDER.map((k) => header(k, FACTORS[k].label))}
+          {order.map((k) =>
+            header(
+              k,
+              compact ? (
+                <span title={FACTORS[k].label}>{FACTORS[k].short}</span>
+              ) : (
+                FACTORS[k].label
+              ),
+            ),
+          )}
           {candidates.map((c) =>
             header(
               c.number,
@@ -1012,13 +1050,13 @@ function FactorTable({
             onClick={() => onSelect(row.code === selected ? null : row.code)}
             className={`cursor-pointer border-b border-line last:border-0 hover:bg-neutral/60 ${row.code === selected ? 'bg-neutral' : ''}`}
           >
-            <td className='px-3 py-2'>
+            <td className='whitespace-nowrap px-3 py-2'>
               <span className='mr-2 inline-block w-6 text-xs text-ink-3'>
                 {row.code.toUpperCase()}
               </span>
               {row.name}
             </td>
-            {FACTOR_ORDER.map((k) => {
+            {order.map((k) => {
               const v = data.get(k)?.values[row.code];
               return (
                 <td
@@ -1045,5 +1083,56 @@ function FactorTable({
         ))}
       </tbody>
     </table>
+  );
+}
+
+// ---------- grouped picker (many indicators) ----------
+
+function FactorPicker({
+  set,
+  value,
+  onChange,
+}: {
+  set: FactorSet;
+  value: FactorKey;
+  onChange: (key: FactorKey) => void;
+}) {
+  return (
+    <div
+      className='grid w-full max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4'
+      role='radiogroup'
+      aria-label='Indicador'
+    >
+      {set.groups.map((g) => (
+        <div
+          key={g.label}
+          className='rounded-2xl border border-line bg-white/[0.02] p-2 text-left'
+        >
+          <p className='px-2 pb-1.5 pt-1 text-[11px] uppercase tracking-widest text-ink-3'>
+            {g.label}
+          </p>
+          <div className='flex flex-wrap gap-1'>
+            {g.keys.map((k) => {
+              const active = k === value;
+              return (
+                <button
+                  key={k}
+                  role='radio'
+                  aria-checked={active}
+                  onClick={() => onChange(k)}
+                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                    active
+                      ? 'bg-white text-black shadow-[0_1px_12px_rgba(255,255,255,0.15)]'
+                      : 'text-ink-2 hover:bg-white/[0.05] hover:text-ink'
+                  }`}
+                >
+                  {FACTORS[k].label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

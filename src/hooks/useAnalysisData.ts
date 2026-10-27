@@ -54,17 +54,19 @@ function loadTransfers(): Promise<TransfersResponse> {
   return transfersCache;
 }
 
-let factorsCache: Promise<FactorsResponse> | null = null;
+const factorSetCache = new Map<string, Promise<FactorsResponse>>();
 
-function loadFactors(): Promise<FactorsResponse> {
-  if (!factorsCache) {
-    factorsCache = fetch('/api/factors').then(async (r) => {
+function loadFactorSet(endpoint: string): Promise<FactorsResponse> {
+  let cached = factorSetCache.get(endpoint);
+  if (!cached) {
+    cached = fetch(endpoint).then(async (r) => {
       if (!r.ok) throw new Error('Não foi possível carregar os indicadores.');
       return (await r.json()) as FactorsResponse;
     });
-    factorsCache.catch(() => (factorsCache = null));
+    cached.catch(() => factorSetCache.delete(endpoint));
+    factorSetCache.set(endpoint, cached);
   }
-  return factorsCache;
+  return cached;
 }
 
 interface AsyncState<T> {
@@ -111,8 +113,9 @@ export function useTransfers() {
   return useAsync(loadTransfers, []);
 }
 
-export function useFactors() {
-  return useAsync(loadFactors, []);
+/** Indicators of a factor set: '/api/factors' or '/api/economy'. */
+export function useFactorSet(endpoint: string) {
+  return useAsync(() => loadFactorSet(endpoint), [endpoint]);
 }
 
 export function useIncome() {

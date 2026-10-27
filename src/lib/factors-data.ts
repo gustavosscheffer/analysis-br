@@ -1,23 +1,31 @@
+import { ECONOMY } from './economy';
 import { EDUCATION } from './education';
 import { INCOME } from './income';
 import { SECURITY } from './security';
 import type { FactorsResponse } from './types';
 import { URBANIZATION } from './urbanization';
 
+function incomeFactor() {
+  return {
+    key: 'income' as const,
+    year: INCOME.year,
+    national: INCOME.national,
+    values: Object.fromEntries(INCOME.states.map((s) => [s.state, s.value])),
+    source: INCOME.source,
+    notes: INCOME.notes,
+  };
+}
+
+/** Economic indicators served by /api/economy, plus income as the control variable. */
+export function buildEconomy(): FactorsResponse {
+  return { factors: [...ECONOMY, incomeFactor()] };
+}
+
 /** All state-level factors served by /api/factors (plain data, no formatting). */
 export function buildFactors(): FactorsResponse {
   return {
     factors: [
-      {
-        key: 'income',
-        year: INCOME.year,
-        national: INCOME.national,
-        values: Object.fromEntries(
-          INCOME.states.map((s) => [s.state, s.value]),
-        ),
-        source: INCOME.source,
-        notes: INCOME.notes,
-      },
+      incomeFactor(),
       {
         key: 'violence',
         year: SECURITY.year,

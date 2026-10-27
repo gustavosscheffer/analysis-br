@@ -75,6 +75,27 @@ Versionados em `src/lib/` e servidos por `GET /api/factors`:
 | Urbanização | % da população em área urbana, 2022 | IBGE — Censo 2022 ([SIDRA 9923](https://sidra.ibge.gov.br/tabela/9923)) |
 | Escolaridade | Média de anos de estudo, 25 anos ou mais, 2025 | IBGE — PNAD Contínua ([SIDRA 7126](https://sidra.ibge.gov.br/tabela/7126)) |
 
+### Cenário econômico (`/economy?fator=...`)
+
+Mesma análise da Visão geral (mapa, dispersão, correlação descontada a renda, comparação, tercis
+e tabela), com dez indicadores em `src/lib/economy.ts`, servidos por `GET /api/economy`:
+
+| Grupo | Indicador | Fonte |
+| --- | --- | --- |
+| Riqueza e desigualdade | PIB per capita 2023 | IBGE Contas Regionais ([SIDRA 5938](https://sidra.ibge.gov.br/tabela/5938)) ÷ Censo 2022 ([SIDRA 4709](https://sidra.ibge.gov.br/tabela/4709)) |
+| | Índice de Gini 2025 | PNAD Contínua ([SIDRA 7435](https://sidra.ibge.gov.br/tabela/7435)) |
+| | % na pobreza 2024 (US$ 6,85 PPC/dia) | IBGE, Síntese de Indicadores Sociais 2025 |
+| Trabalho | Desemprego, 2º tri 2026 | PNAD Contínua ([SIDRA 4099](https://sidra.ibge.gov.br/tabela/4099)) |
+| | Informalidade, 2º tri 2026 | PNAD Contínua ([SIDRA 8529](https://sidra.ibge.gov.br/tabela/8529)) |
+| | Variação do emprego com carteira (setor privado), 2º tri 2025 → 2026 | PNAD Contínua ([SIDRA 4097](https://sidra.ibge.gov.br/tabela/4097)) |
+| Momento econômico | Variação do desemprego, 2º tri 2025 → 2026 | PNAD Contínua ([SIDRA 4099](https://sidra.ibge.gov.br/tabela/4099)) |
+| | Crescimento real da renda per capita 2024 → 2025 | PNAD Contínua ([SIDRA 7533](https://sidra.ibge.gov.br/tabela/7533)) |
+| | Crescimento real do PIB 2023 | IBGE Contas Regionais 2023 |
+| Estrutura | Peso da agropecuária no valor adicionado 2021 | [SIDRA 5938](https://sidra.ibge.gov.br/tabela/5938) (último ano aberto por setor) |
+
+A página reaproveita `FactorAnalysis` com um "conjunto de fatores" (`FACTOR_SETS` em
+`src/lib/factors.ts`).
+
 ### Transferência de votos entre turnos (inferência ecológica)
 
 A seção "Para onde foram os eleitores de cada candidato" (em `/detailed`) estima o que os
@@ -91,11 +112,20 @@ npm run build:transfers -- --fresh # ignora o cache local (.cache/tse)
 
 - Lista os municípios pelo arquivo de abrangência de cada estado (`{uf}-e{eleição}-ab.json`) e
   baixa `{uf}{município}-c0001-e{eleição}-u.json` dos dois turnos.
-- Método: regressão de Goodman com restrições (taxas entre 0 e 1 somando 100%), ponderada pelo
-  eleitorado; intervalos de 90% por bootstrap (200 reamostragens de municípios).
-- Estimado para o Brasil e para cada faixa de renda dos estados.
-- É uma estimativa, não uma medida individual; candidatos pequenos têm intervalos largos e
-  aparecem marcados como "incerteza alta".
+- Método: inferência ecológica **hierárquica** — uma matriz de transferência por estado
+  (regressão de Goodman com restrições: taxas entre 0 e 1 somando 100%, ponderada pelo
+  eleitorado), puxada para a matriz da sua região, que por sua vez é puxada para a do Brasil
+  (penalidade ridge, resolvida com FISTA). A força de cada nível é escolhida a cada execução por
+  validação cruzada em 5 partes entre municípios; com os dados de 2026 o erro fora da amostra é
+  cerca de metade do de uma matriz única nacional. No simulador (sem variação regional) a
+  validação cruzada volta sozinha para uma matriz única.
+- Os grupos (Brasil e faixas de renda) somam as matrizes dos estados pelo número de pessoas em
+  cada origem; intervalos de 90% por bootstrap (200 reamostragens de municípios dentro de cada
+  estado, refazendo todos os níveis).
+- Candidatos eliminados só aparecem separados quando os dados os identificam (≥ 50% da
+  estimativa vem dos dados, medido refazendo o modelo com prioris opostas); o resto vai para
+  "Outros candidatos". Origens abaixo disso aparecem marcadas como "pouca informação".
+- É uma estimativa, não uma medida individual.
 
 ## Convenções
 

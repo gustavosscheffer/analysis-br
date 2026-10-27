@@ -7,6 +7,6 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Visão geral', href: '/' },
   { label: 'Análise detalhada', href: '/detailed' },
-  { label: 'Cenário econômico', soon: true },
+  { label: 'Cenário econômico', href: '/economy' },
   { label: 'Investimento', soon: true },
 ];

@@ -114,7 +114,20 @@ export interface SecurityResponse {
 
 // ---------- socioeconomic factors (income, violence, urbanization, education) ----------
 
-export type FactorKey = 'income' | 'violence' | 'urbanization' | 'education';
+export type SocialFactorKey =
+  'income' | 'violence' | 'urbanization' | 'education';
+export type EconomicFactorKey =
+  | 'gdpPerCapita'
+  | 'gini'
+  | 'poverty'
+  | 'unemployment'
+  | 'informality'
+  | 'formalJobs'
+  | 'unemploymentChange'
+  | 'incomeGrowth'
+  | 'gdpGrowth'
+  | 'agriculture';
+export type FactorKey = SocialFactorKey | EconomicFactorKey;
 
 export interface FactorData {
   key: FactorKey;
